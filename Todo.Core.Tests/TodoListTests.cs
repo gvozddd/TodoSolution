@@ -1,47 +1,59 @@
-using System.Collections.Generic;
+using Xunit;
+using Todo.Core;
 using System.Linq;
 using System.IO;
-using System.Text.Json;
 
-namespace Todo.Core
+namespace Todo.Core.Tests
 {
-    public class TodoList
+    public class TodoListTests
     {
-        private readonly List<TodoItem> _items = new();
-
-        public IReadOnlyList<TodoItem> Items => _items.AsReadOnly();
-        public int Count => _items.Count;
-
-        public TodoItem Add(string title)
-        {
-            var item = new TodoItem(title);
-            _items.Add(item);
-            return item;
-        }
-
-        public bool Remove(Guid id) => _items.RemoveAll(i => i.Id == id) > 0;
-
-        public IEnumerable<TodoItem> Find(string substring) =>
-            _items.Where(i => i.Title.Contains(substring ?? string.Empty, StringComparison.OrdinalIgnoreCase));
-
-        public void Save(string path)
-        {
-            var json = JsonSerializer.Serialize(_items, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(path, json);
-        }
-
-        public static TodoList Load(string path)
+        [Fact]
+        public void Add_IncreasesCount()
         {
             var list = new TodoList();
-            if (!File.Exists(path)) return list;
+            list.Add("  task ");
+            Assert.Equal(1, list.Count);
+            Assert.Equal("task", list.Items.First().Title);
+        }
 
-            var json = File.ReadAllText(path);
-            var items = JsonSerializer.Deserialize<List<TodoItem>>(json);
-            if (items != null)
-            {
-                list._items.AddRange(items);
-            }
-            return list;
+        [Fact]
+        public void Remove_ById_Works()
+        {
+            var list = new TodoList();
+            var item = list.Add("a");
+            Assert.True(list.Remove(item.Id));
+            Assert.Equal(0, list.Count);
+        }
+
+        [Fact]
+        public void Find_ReturnsMatches()
+        {
+            var list = new TodoList();
+            list.Add("Buy milk");
+            list.Add("Read book");
+            var found = list.Find("buy").ToList();
+            Assert.Single(found);
+            Assert.Equal("Buy milk", found[0].Title);
+        }
+
+        [Fact]
+        public void SaveAndLoad_Works()
+        {
+            var list = new TodoList();
+            list.Add("Task 1");
+            var item2 = list.Add("Task 2");
+            item2.MarkDone();
+
+            string filePath = "test_todo.json";
+            list.Save(filePath);
+
+            var loadedList = TodoList.Load(filePath);
+
+            Assert.Equal(2, loadedList.Count);
+            Assert.Equal("Task 1", loadedList.Items[0].Title);
+            Assert.True(loadedList.Items[1].IsDone);
+
+            if (File.Exists(filePath)) File.Delete(filePath);
         }
     }
 }
