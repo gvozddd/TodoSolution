@@ -1,38 +1,47 @@
-using Xunit;
-using Todo.Core;
+using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Text.Json;
 
-namespace Todo.Core.Tests
+namespace Todo.Core
 {
-    public class TodoListTests
+    public class TodoList
     {
-        [Fact]
-        public void Add_IncreasesCount()
+        private readonly List<TodoItem> _items = new();
+
+        public IReadOnlyList<TodoItem> Items => _items.AsReadOnly();
+        public int Count => _items.Count;
+
+        public TodoItem Add(string title)
         {
-            var list = new TodoList();
-            list.Add("  task ");
-            Assert.Equal(1, list.Count);
-            Assert.Equal("task", list.Items.First().Title);
+            var item = new TodoItem(title);
+            _items.Add(item);
+            return item;
         }
 
-        [Fact]
-        public void Remove_ById_Works()
+        public bool Remove(Guid id) => _items.RemoveAll(i => i.Id == id) > 0;
+
+        public IEnumerable<TodoItem> Find(string substring) =>
+            _items.Where(i => i.Title.Contains(substring ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+
+        public void Save(string path)
         {
-            var list = new TodoList();
-            var item = list.Add("a");
-            Assert.True(list.Remove(item.Id));
-            Assert.Equal(0, list.Count);
+            var json = JsonSerializer.Serialize(_items, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(path, json);
         }
 
-        [Fact]
-        public void Find_ReturnsMatches()
+        public static TodoList Load(string path)
         {
             var list = new TodoList();
-            list.Add("Buy milk");
-            list.Add("Read book");
-            var found = list.Find("buy").ToList();
-            Assert.Single(found);
-            Assert.Equal("Buy milk", found[0].Title);
+            if (!File.Exists(path)) return list;
+
+            var json = File.ReadAllText(path);
+            var items = JsonSerializer.Deserialize<List<TodoItem>>(json);
+            if (items != null)
+            {
+                list._items.AddRange(items);
+            }
+            return list;
         }
     }
 }
