@@ -1,12 +1,16 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Text.Json;
 
 namespace Todo.Core
 {
     public class TodoList
     {
         private readonly List<TodoItem> _items = new();
+
         public IReadOnlyList<TodoItem> Items => _items.AsReadOnly();
+        public int Count => _items.Count;
 
         public TodoItem Add(string title)
         {
@@ -20,6 +24,24 @@ namespace Todo.Core
         public IEnumerable<TodoItem> Find(string substring) =>
             _items.Where(i => i.Title.Contains(substring ?? string.Empty, StringComparison.OrdinalIgnoreCase));
 
-        public int Count => _items.Count;
+        public void Save(string path)
+        {
+            var json = JsonSerializer.Serialize(_items, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(path, json);
+        }
+
+        public static TodoList Load(string path)
+        {
+            var list = new TodoList();
+            if (!File.Exists(path)) return list;
+
+            var json = File.ReadAllText(path);
+            var items = JsonSerializer.Deserialize<List<TodoItem>>(json);
+            if (items != null)
+            {
+                list._items.AddRange(items);
+            }
+            return list;
+        }
     }
 }

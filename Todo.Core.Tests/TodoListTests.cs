@@ -1,6 +1,7 @@
 using Xunit;
 using Todo.Core;
 using System.Linq;
+using System.IO;
 
 namespace Todo.Core.Tests
 {
@@ -33,6 +34,26 @@ namespace Todo.Core.Tests
             var found = list.Find("buy").ToList();
             Assert.Single(found);
             Assert.Equal("Buy milk", found[0].Title);
+        }
+
+        [Fact]
+        public void SaveAndLoad_Works()
+        {
+            var list = new TodoList();
+            list.Add("Task 1");
+            var item2 = list.Add("Task 2");
+            item2.MarkDone();
+
+            string filePath = "test_todo.json";
+            list.Save(filePath);
+
+            var loadedList = TodoList.Load(filePath);
+
+            Assert.Equal(2, loadedList.Count);
+            Assert.Equal("Task 1", loadedList.Items[0].Title);
+            Assert.True(loadedList.Items[1].IsDone);
+
+            if (File.Exists(filePath)) File.Delete(filePath);
         }
     }
 }
