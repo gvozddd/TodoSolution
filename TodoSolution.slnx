@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Todo.Core.Tests/Todo.Core.Tests.csproj" Id="3e6bd4c4-89a9-4900-af4a-5f3e3bcd8fc8" />
+  <Project Path="Todo.Core/Todo.Core.csproj" />
+</Solution>
